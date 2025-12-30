@@ -1,220 +1,813 @@
-<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>DSA Practice Tracker</title>
 
-  <!-- Tailwind CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
 
-  <!-- Chart.js -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+    }
+
+    /* Light Mode Variables */
+    body.light {
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+    }
+
+    body {
+        background: var(--bg); 
+        color: var(--text);
+        transition: background-color 0.3s, color 0.3s;
+    }
+
+    /* Glassmorphism */
+    .glass {
+      background: rgba(31, 41, 55, 0.7);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    
+    body.light .glass {
+      background: rgba(255, 255, 255, 0.7);
+      border: 1px solid rgba(0, 0, 0, 0.08);
+    }
+    
+    .glass:hover {
+      transform: translateY(-6px) scale(1.01);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+    }
+
+    /* Nav Links */
+    .nav-link {
+      position: relative;
+      padding-bottom: 4px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: #cbd5e1;
+      transition: 0.3s;
+    }
+    .nav-link:hover { color: #2dd4bf; }
+    .nav-link::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 0;
+      height: 2px;
+      background: #2dd4bf;
+      transition: width 0.3s ease;
+    }
+    .nav-link:hover::after { width: 100%; }
+
+    /* Buttons */
+    button { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+    }
+
+    /* Animations */
+    .animate-gradient {
+      background-size: 200% auto;
+      animation: shine 4s linear infinite;
+    }
+    @keyframes shine { to { background-position: 200% center; } }
+
+    .animate-blink { animation: blink 1s step-end infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+    
+    .animate-marquee { animation: marquee 20s linear infinite; }
+    @keyframes marquee {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    
+    @keyframes growUp {
+        from { transform: scaleY(0); transform-origin: bottom; opacity: 0; }
+        to { transform: scaleY(1); transform-origin: bottom; opacity: 0.9; }
+    }
+
+    .streak-number {
+      font-size: 2.5rem;
+      font-weight: bold;
+      color: #f97316;
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+
+    /* Input Helper */
+    .input {
+        padding: 0.5rem;
+        border-radius: 0.375rem;
+        background: var(--card);
+        color: var(--text);
+        border: 1px solid rgba(0,0,0,0.15);
+        width: 100%;
+    }
+    /* Table Row Animation */
+@keyframes slideInFade {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.table-row-animate {
+  animation: slideInFade 0.4s ease-out forwards;
+  opacity: 0; /* Start hidden */
+}
+  </style>
 </head>
 
-<body class="bg-gray-900 text-gray-100 min-h-screen">
-<style>
- 
-.glass {
-  background: rgba(31, 41, 55, 0.7);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
+<body class="min-h-screen transition-colors duration-300 light">
 
+<div id="landing-wrapper">
 
-.nav-link {
-  position: relative;
-  padding-bottom: 4px;
-  font-weight: 500;
-}
-.nav-link::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 0;
-  height: 2px;
-  background: #2dd4bf;
-  transition: width 0.3s ease;
-}
-.nav-link:hover::after {
-  width: 100%;
-}
-</style>
+  <nav id="landing-nav" class="fixed top-0 w-full z-50 glass border-b border-gray-100">
+    <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-center md:justify-between">
+      <a href="#" class="group relative">
+        <h1 class="text-3xl md:text-4xl font-black tracking-tighter uppercase">
+          <span class="animate-gradient bg-gradient-to-r from-teal-500 via-blue-500 to-teal-500 bg-clip-text text-transparent">
+            DSA-Progress-Tracker
+          </span>
+        </h1>
+        <span class="absolute -bottom-1 left-0 w-0 h-1 bg-teal-500 transition-all group-hover:w-full"></span>
+      </a>
 
-<!-- ================= NAVBAR ================= -->
-<nav class="bg-gray-800 px-6 py-4 flex justify-between items-center shadow">
-  <h1 class="text-xl font-bold text-teal-400">DSA Tracker</h1>
+      <div class="hidden md:block">
+        <a href="https://github.com/aryancodes12-bit" class="text-gray-400 hover:text-teal-600 transition">
+            <i data-lucide="github" class="w-6 h-6"></i>
+        </a>
+      </div>
+    </div>
+  </nav>
 
-  <!-- NAV LINKS -->
-  <div class="hidden md:flex space-x-6">
-    <a href="#dashboard" class="nav-link">Dashboard</a>
-    <a href="#charts" class="nav-link">Analytics</a>
-    <a href="#history" class="nav-link">History</a>
+  <section id="auth" class="min-h-screen flex items-center justify-center px-6 pt-32 pb-20 bg-gradient-to-b from-teal-50/50 to-white">
+    <div class="max-w-6xl w-full grid lg:grid-cols-2 gap-16 items-center">
+      
+      <div class="space-y-8 animate-fade-in-up">
+        <div>
+          <div class="inline-block px-3 py-1 mb-4 text-xs font-medium tracking-wider text-teal-600 uppercase bg-teal-100 rounded-full">
+            Version 2.0 Live
+          </div>
+          <h1 class="text-5xl md:text-6xl font-extrabold tracking-tight text-gray-900 mb-4">
+            Master your <br />
+            <span class="text-transparent bg-clip-text bg-gradient-to-r from-teal-500 to-blue-600" id="typewriter"></span>
+            <span class="animate-blink">|</span>
+          </h1>
+
+          <div class="w-full max-w-4xl mx-auto mb-16 px-4">
+            <div class="flex justify-between items-end mb-2">
+                <p class="text-sm text-gray-500 font-mono font-semibold">LIVE ACTIVITY: LAST 7 DAYS + Monthly Analysis</p>
+                <div class="flex gap-2 text-xs">
+                    <span class="flex items-center gap-1"><div class="w-2 h-2 bg-teal-500 rounded-full"></div> Solved</span>
+                    <span class="flex items-center gap-1"><div class="w-2 h-2 bg-gray-200 rounded-full"></div> Target</span>
+                </div>
+            </div>
+
+            <div class="relative h-48 w-full bg-white rounded-xl border border-gray-100 shadow-sm p-6 flex items-end justify-between gap-2 md:gap-4 overflow-hidden" id="barChartContainer">
+                <div class="absolute top-1/3 left-0 w-full border-t border-dashed border-gray-200 z-0"></div>
+            </div>
+            
+          </div>
+
+          <p class="text-lg text-gray-600 max-w-lg leading-relaxed">
+            Don't break the chain. Track your daily DSA practice, visualize your progress, and get placement-ready.
+          </p>
+        </div>
+      </div>
+<!--login card-->
+ <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-sm mx-auto transition-all hover:shadow-xl border border-gray-100">
+  
+  <div class="text-center mb-6">
+    <h2 id="formTitle" class="text-2xl font-bold text-gray-800">Welcome Back</h2>
+    <p id="formSubtitle" class="text-gray-500 text-sm mt-2">Enter your details to access your dashboard</p>
   </div>
 
-  <button
-    onclick="logout()"
-    id="logoutBtn"
-    class="bg-red-500 hover:bg-red-600 px-4 py-2 rounded hidden">
-    Logout
-  </button>
-</nav>
+  <div class="space-y-4 mb-6">
+    
+    <div id="nameField" class="hidden">
+        <label class="block text-gray-700 text-sm font-bold mb-2" for="signupName">Full Name</label>
+        <input id="signupName" type="text" placeholder="John Doe" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-teal-500 bg-gray-50 focus:bg-white">
+    </div>
 
+    <div>
+      <label class="block text-gray-700 text-sm font-bold mb-2" for="email">Email</label>
+      <input id="email" type="email" placeholder="name@example.com" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-teal-500 bg-gray-50 focus:bg-white">
+    </div>
+    
+    <div>
+      <label class="block text-gray-700 text-sm font-bold mb-2" for="password">Password</label>
+      <input id="password" type="password" placeholder="••••••••" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-teal-500 bg-gray-50 focus:bg-white">
+    </div>
+  </div>
 
-<!-- ================= AUTH ================= -->
-<div id="auth" class="flex flex-col items-center mt-16 space-y-4">
-  <input id="email" type="email" placeholder="Email"
-    class="px-4 py-2 rounded bg-gray-800 border border-gray-700 w-64">
-
-  <input id="password" type="password" placeholder="Password"
-    class="px-4 py-2 rounded bg-gray-800 border border-gray-700 w-64">
-
-  <div class="space-x-3">
-    <button onclick="signup()"
-      class="bg-teal-500 hover:bg-teal-600 px-4 py-2 rounded">
-      Sign Up
-    </button>
-    <button onclick="login()"
-      class="bg-blue-500 hover:bg-blue-600 px-4 py-2 rounded">
+  <div class="flex flex-col gap-3">
+    <button id="authBtn" onclick="handleAuthAction()" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-semibold py-3 rounded-lg shadow-md hover:shadow-lg transition-all transform active:scale-95">
       Login
     </button>
+    
+    <div class="relative flex py-2 items-center">
+       <div class="flex-grow border-t border-gray-300"></div>
+       <span class="flex-shrink-0 mx-4 text-gray-400 text-xs">OR</span>
+       <div class="flex-grow border-t border-gray-300"></div>
+    </div>
+
+    <button id="toggleAuthBtn" onclick="toggleAuthState()" class="w-full bg-white border-2 border-teal-600 text-teal-600 hover:bg-teal-50 font-semibold py-3 rounded-lg transition-colors">
+      Create an Account
+    </button>
   </div>
 </div>
+  </section>
 
-<!-- ================= APP ================= -->
-<div id="app" class="hidden p-6">
+  <section id="about" class="relative py-24 px-6 bg-white overflow-hidden">
+    <div class="absolute top-0 left-0 w-64 h-64 bg-teal-100 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob"></div>
+    <div class="absolute top-0 right-0 w-64 h-64 bg-blue-100 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob animation-delay-2000"></div>
 
+    <div class="max-w-6xl mx-auto grid md:grid-cols-2 gap-16 items-center relative z-10">
+      <div>
+        <h2 class="text-4xl font-bold leading-tight mb-6 text-gray-900">
+          Built for <span class="text-teal-500 underline decoration-wavy decoration-teal-200">Discipline</span>,<br/>
+          Not Just Coding.
+        </h2>
+        <p class="text-gray-600 text-lg mb-6 leading-relaxed">
+          A personal progress dashboard designed to help developers stay consistent with Data Structures & Algorithms. It's not about how many problems you solve, but how often you show up.
+        </p>
+        <div class="flex gap-4">
+          <a href="#auth" class="bg-gray-900 text-white hover:bg-gray-800 px-8 py-3 rounded-full font-medium transition shadow-lg hover:shadow-xl">
+            Start Tracking
+          </a>
+        </div>
+      </div>
 
-  <!-- DASHBOARD -->
-<!-- DASHBOARD -->
-<div id="dashboard" class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-10">
+      <div class="glass p-10 rounded-3xl transform rotate-2 hover:rotate-0 transition duration-500">
+        <ul class="space-y-6">
+          <li class="flex items-center gap-4 text-gray-700"><div class="bg-teal-100 p-2 rounded-lg text-teal-600"><i data-lucide="flame"></i></div><span class="font-semibold">Daily streak tracking</span></li>
+          <li class="flex items-center gap-4 text-gray-700"><div class="bg-blue-100 p-2 rounded-lg text-blue-600"><i data-lucide="bar-chart-2"></i></div><span class="font-semibold">Visual analytics & charts</span></li>
+          <li class="flex items-center gap-4 text-gray-700"><div class="bg-purple-100 p-2 rounded-lg text-purple-600"><i data-lucide="layers"></i></div><span class="font-semibold">Topic & difficulty insights</span></li>
+          <li class="flex items-center gap-4 text-gray-700"><div class="bg-orange-100 p-2 rounded-lg text-orange-600"><i data-lucide="smartphone"></i></div><span class="font-semibold">Mobile-friendly dashboard</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
 
+  <section id="features" class="py-24 px-6 bg-slate-50">
+    <div class="max-w-6xl mx-auto">
+      <div class="text-center max-w-2xl mx-auto mb-16">
+        <h2 class="text-3xl font-bold mb-4 text-gray-900">Why I Built This</h2>
+        <p class="text-gray-500">To solve the biggest problem in DSA prep: giving up too soon.</p>
+      </div>
 
-    <div class="glass p-6 rounded-xl shadow-lg">
+      <div class="grid md:grid-cols-3 gap-8">
+        <div class="bg-white p-8 rounded-2xl shadow-sm hover:shadow-xl hover:-translate-y-2 transition duration-300 border border-gray-100">
+          <div class="w-12 h-12 bg-teal-100 rounded-lg flex items-center justify-center text-teal-600 mb-6"><i data-lucide="target"></i></div>
+          <h3 class="text-xl font-bold mb-3 text-gray-800">Consistency First</h3>
+          <p class="text-gray-500 text-sm leading-relaxed">Existing platforms felt overwhelming. I wanted a simple system focused purely on daily consistency.</p>
+        </div>
+        <div class="bg-white p-8 rounded-2xl shadow-sm hover:shadow-xl hover:-translate-y-2 transition duration-300 border border-gray-100">
+          <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center text-blue-600 mb-6"><i data-lucide="bar-chart"></i></div>
+          <h3 class="text-xl font-bold mb-3 text-gray-800">Meaningful Metrics</h3>
+          <p class="text-gray-500 text-sm leading-relaxed">Streaks, topics covered, difficulty balance — only the metrics that actually help you improve.</p>
+        </div>
+        <div class="bg-white p-8 rounded-2xl shadow-sm hover:shadow-xl hover:-translate-y-2 transition duration-300 border border-gray-100">
+          <div class="w-12 h-12 bg-indigo-100 rounded-lg flex items-center justify-center text-indigo-600 mb-6"><i data-lucide="code-2"></i></div>
+          <h3 class="text-xl font-bold mb-3 text-gray-800">Developer-Friendly</h3>
+          <p class="text-gray-500 text-sm leading-relaxed">Clean UI, fast interactions, dark mode support, and mobile responsiveness.</p>
+        </div>
+      </div>
+    </div>
+  </section>
 
-    <div class="glass p-6 rounded-xl shadow-lg">
-      <p class="text-gray-400">Today</p>
-      <p id="todayCount" class="text-2xl font-bold">0</p>
+  <section class="py-10 bg-slate-50 border-y border-gray-200 overflow-hidden">
+    <p class="text-center text-gray-500 text-sm font-semibold tracking-widest uppercase mb-6">Powered by Modern Tech</p>
+    <div class="relative flex overflow-x-hidden group">
+      <div class="animate-marquee whitespace-nowrap flex gap-16 items-center">
+        <span class="text-2xl font-bold text-gray-400 flex items-center gap-2"><i data-lucide="code-2"></i> HTML5</span>
+        <span class="text-2xl font-bold text-gray-400 flex items-center gap-2"><i data-lucide="wind"></i> Tailwind CSS</span>
+        <span class="text-2xl font-bold text-gray-400 flex items-center gap-2"><i data-lucide="database"></i> Firestore</span>
+        <span class="text-2xl font-bold text-gray-400 flex items-center gap-2"><i data-lucide="braces"></i> JavaScript(ES6)</span>
+        <span class="text-2xl font-bold text-gray-400 flex items-center gap-2"><i data-lucide="shield-check"></i> Firebase Auth</span>
+        <span class="text-2xl font-bold text-gray-400 flex items-center gap-2"><i data-lucide="bar-chart-3"></i> Chart.js</span>
+        <span class="text-2xl font-bold text-gray-400 flex items-center gap-2"><i data-lucide="code-2"></i> HTML5</span>
+        <span class="text-2xl font-bold text-gray-400 flex items-center gap-2"><i data-lucide="wind"></i> Tailwind CSS</span>
+        <span class="text-2xl font-bold text-gray-400 flex items-center gap-2"><i data-lucide="database"></i> Firestore</span>
+      </div>
+    </div>
+  </section>
+
+  <footer class="py-8 text-center text-gray-400 text-sm bg-slate-50 border-t border-gray-200">
+    <p>&copy; 2026 DSA Tracker. Build Consistency. Built by Aryan Jaiswal</p>
+  </footer>
+</div> 
+<!-- Dashboard/App Section -->
+<div id="app" class="hidden min-h-screen pb-20">
+  
+<nav class="px-6 py-4 flex justify-between items-center shadow-sm bg-white border-b border-gray-200 relative" style="background: var(--card); border-color: var(--border);">
+    
+    <a href="#dashboard" class="flex items-center gap-3 group">
+        <div class="relative flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-teal-400 to-blue-600 shadow-lg shadow-teal-500/20 group-hover:scale-105 transition-transform duration-300">
+            <i data-lucide="code-2" class="text-white w-6 h-6 relative z-10"></i>
+            <div class="absolute inset-0 bg-white opacity-20 rounded-xl blur-sm group-hover:opacity-30 transition"></div>
+        </div>
+        
+        <div class="flex flex-col">
+            <span class="text-2xl font-black tracking-tighter leading-none" style="color: var(--text);">
+                DSA<span class="text-transparent bg-clip-text bg-gradient-to-r from-teal-500 to-blue-600">TRACKER</span>
+            </span>
+            <span class="text-[9px] font-bold text-gray-400 tracking-[0.2em] uppercase">Consistency is Key</span>
+        </div>
+    </a>
+    
+    <div class="hidden md:flex space-x-6 items-center text-sm font-medium">
+        <a href="#dashboard" class="nav-link">🏠 Dashboard</a>
+        <a href="#charts" class="nav-link">📊 Analytics</a>
+        <a href="#history" class="nav-link">🕒 History</a>
+        
+        <div class="h-6 w-px bg-gray-300 mx-2"></div>
+
+        <div class="flex items-center gap-3 cursor-pointer hover:bg-gray-100 p-2 rounded-lg transition" onclick="openProfileModal()">
+            <div class="w-8 h-8 rounded-full bg-teal-100 flex items-center justify-center text-teal-700 font-bold" id="navAvatar">
+                U
+            </div>
+            <span class="text-gray-700 font-semibold" id="navUsername">User</span>
+        </div>
+
+        <button onclick="toggleTheme()" class="p-2 rounded hover:bg-gray-100 text-gray-500">
+            <i data-lucide="moon" class="w-5 h-5"></i>
+        </button>
+    </div>
+    
+    <button onclick="toggleDashboardMenu()" class="md:hidden text-2xl text-gray-600 hover:text-teal-600 transition">
+        ☰
+    </button>
+</nav>
+
+<div id="dashboardMobileMenu" class="hidden absolute top-20 right-6 w-56 rounded-xl shadow-xl flex flex-col text-sm z-50 border border-gray-100 bg-white transform origin-top-right transition-all">
+    
+    <div class="px-4 py-4 border-b border-gray-100 flex items-center gap-3 cursor-pointer hover:bg-teal-50 transition rounded-t-xl" onclick="openProfileModal(); toggleDashboardMenu()">
+        <div class="w-10 h-10 rounded-full bg-teal-100 flex items-center justify-center text-teal-700 font-bold shadow-sm" id="mobileNavAvatar">
+            U
+        </div>
+        <div class="flex flex-col">
+            <span class="text-sm font-bold text-gray-800" id="mobileNavUsername">User</span>
+            <span class="text-[10px] text-teal-600 font-medium">Tap to Edit Profile</span>
+        </div>
     </div>
 
-    <div class="glass p-6 rounded-xl shadow-lg">
-      <p class="text-gray-400">Current Streak</p>
-     <p id="currentStreak" class="streak-number">0</p>
+    <a href="#dashboard" class="px-4 py-3 flex items-center gap-3 hover:bg-gray-50 text-gray-700 font-medium" onclick="toggleDashboardMenu()">
+        <i data-lucide="layout-dashboard" class="w-4 h-4 text-teal-500"></i> Dashboard
+    </a>
+    <a href="#charts" class="px-4 py-3 flex items-center gap-3 hover:bg-gray-50 text-gray-700 font-medium" onclick="toggleDashboardMenu()">
+        <i data-lucide="bar-chart-3" class="w-4 h-4 text-blue-500"></i> Analytics
+    </a>
+    <a href="#history" class="px-4 py-3 flex items-center gap-3 hover:bg-gray-50 text-gray-700 font-medium" onclick="toggleDashboardMenu()">
+        <i data-lucide="clock" class="w-4 h-4 text-purple-500"></i> History
+    </a>
+    
+    <button onclick="toggleTheme(); toggleDashboardMenu()" class="px-4 py-3 text-left hover:bg-gray-50 text-gray-700 font-medium border-t border-gray-100 flex items-center gap-3">
+        <i data-lucide="moon" class="w-4 h-4 text-gray-500"></i> Toggle Theme
+    </button>
+    <button onclick="logout(); toggleDashboardMenu()" class="px-4 py-3 text-left text-red-500 hover:bg-red-50 font-bold rounded-b-xl flex items-center gap-3">
+        <i data-lucide="log-out" class="w-4 h-4"></i> Logout
+    </button>
+</div>
+
+  <div class="max-w-7xl mx-auto px-6 pt-8">
+    
+    <div id="dashboard" class="mt-8 grid grid-cols-1 md:grid-cols-4 gap-6 mb-12">
+      <div class="glass p-6 rounded-xl shadow-lg flex justify-between items-center">
+        <div><p class="text-gray-400 text-sm">Total Solved</p><p id="totalCount" class="text-3xl font-bold">0</p></div>
+        <i data-lucide="check-circle" class="w-10 h-10 text-teal-400"></i>
+      </div>
+      <div class="glass p-6 rounded-xl shadow-lg flex justify-between items-center">
+        <div><p class="text-gray-400 text-sm">Today</p><p id="todayCount" class="text-3xl font-bold">0</p></div>
+        <i data-lucide="calendar-check" class="w-10 h-10 text-teal-400"></i>
+      </div>
+      <div class="glass p-6 rounded-xl shadow-lg flex justify-between items-center">
+        <div><p class="text-gray-400 text-sm">Current Streak</p><p id="currentStreak" class="text-3xl font-bold">0</p></div>
+        <i data-lucide="flame" class="w-10 h-10 text-teal-400"></i>
+      </div>
+      <div class="glass p-6 rounded-xl shadow-lg flex justify-between items-center">
+        <div><p class="text-gray-400 text-sm">Longest Streak</p><p id="longestStreak" class="text-3xl font-bold">0</p></div>
+        <i data-lucide="trophy" class="w-10 h-10 text-teal-400"></i>
+      </div>
     </div>
 
-    <div class="glass p-6 rounded-xl shadow-lg">
-      <p class="text-gray-400">Longest Streak</p>
-     <p id="longestStreak" class="streak-number">0</p>
+    <div id="charts" class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
+      <div class="glass p-6 rounded-xl shadow-lg">
+        <h3 class="mb-2 font-semibold">Last 7 Days Progress</h3>
+        <div class="h-64"><canvas id="progressChart"></canvas></div>
+      </div>
+      <div class="glass p-6 rounded-xl shadow-lg">
+        <h3 class="mb-2 font-semibold">Monthly Problems</h3>
+        <div class="h-64"><canvas id="monthlyBarChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="glass p-6 rounded-xl shadow-lg mb-12 max-w-xl mx-auto">
+      <h3 class="mb-2 font-semibold text-center">Difficulty Distribution</h3>
+      <div class="h-64"><canvas id="monthlyPieChart"></canvas></div>
+    </div>
+<div class="dashboard-card p-6 mb-10">
+    <h3 class="font-semibold mb-4 text-gray-700">Add Practice</h3>
+    
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+        <div class="md:col-span-3">
+            <input id="topic" placeholder="Topic (e.g. DP)" class="input w-full">
+        </div>
+        <div class="md:col-span-4">
+            <input id="link" placeholder="Problem Link (URL)" class="input w-full">
+        </div>
+        <div class="md:col-span-2">
+            <input id="platform" placeholder="Platform" class="input w-full">
+        </div>
+        <div class="md:col-span-2">
+            <input id="difficulty" placeholder="Difficulty" class="input w-full">
+        </div>
+        <div class="md:col-span-1">
+            <input id="count" type="number" placeholder="count" class="input w-full">
+        </div>
+    </div>
+
+    <button onclick="addPractice()" class="mt-4 bg-teal-600 hover:bg-teal-700 text-white rounded px-6 py-2 flex items-center gap-2 justify-center font-medium shadow-md transition w-full md:w-auto">
+        <i data-lucide="plus-circle" class="w-4 h-4"></i> Add Problem
+    </button>
+</div>
+
+    <div id="history" class="glass p-6 rounded-xl shadow-lg">
+      <div class="flex justify-between mb-2">
+        <h3 class="font-semibold">History</h3>
+        <button onclick="exportCSV()" class="bg-blue-500 hover:bg-blue-600 px-3 py-1 rounded flex items-center gap-2">
+          <i data-lucide="download" class="w-4 h-4"></i> Export CSV
+        </button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm border rounded overflow-hidden" style="border-color: rgba(0,0,0,0.15);">
+         <thead class="text-xs text-gray-700 uppercase bg-gray-100">
+    <tr>
+        <th class="px-6 py-3">Date</th>
+        <th class="px-6 py-3">Topic</th>
+        <th class="px-6 py-3">Platform</th>
+        <th class="px-6 py-3">Difficulty</th>
+        <th class="px-6 py-3">Count</th>
+        <th class="px-6 py-3 text-right">Actions</th> </tr>
+</thead>
+          <tbody id="historyTable"></tbody>
+        </table>
+      </div>
     </div>
   </div>
-  <style>
-.streak-number {
-  font-size: 2.5rem;
-  font-weight: bold;
-  color: #f97316;
-  animation: pulse 1.5s infinite;
+</div>
+<div id="profileModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md transform transition-all scale-100 relative">
+        
+        <button onclick="closeProfileModal()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
+            <i data-lucide="x" class="w-6 h-6"></i>
+        </button>
+
+        <h2 class="text-2xl font-bold mb-6 text-gray-800">Edit Profile</h2>
+
+        <div class="flex flex-col items-center mb-6">
+            <div class="w-20 h-20 rounded-full bg-teal-100 flex items-center justify-center text-teal-600 text-3xl font-bold mb-3" id="modalAvatar">
+                U
+            </div>
+            <p class="text-sm text-gray-500" id="modalEmail">user@example.com</p>
+        </div>
+
+        <div class="space-y-4">
+            <div>
+                <label class="block text-gray-700 text-sm font-bold mb-2">Display Name</label>
+                <input id="editDisplayName" type="text" class="input w-full" placeholder="Enter your name">
+            </div>
+        </div>
+
+        <div class="mt-8 flex gap-3">
+            <button onclick="saveProfile()" class="flex-1 bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 rounded-xl transition">
+                Save Changes
+            </button>
+            <button onclick="logoutUI()" class="flex-1 bg-red-100 hover:bg-red-200 text-red-600 font-bold py-3 rounded-xl transition">
+                Logout
+            </button>
+        </div>
+    </div>
+</div>
+<div id="editModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md relative transform transition-all">
+        
+        <button onclick="closeEditModal()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
+            <i data-lucide="x" class="w-6 h-6"></i>
+        </button>
+
+        <h2 class="text-2xl font-bold mb-6 text-gray-800">Edit Entry</h2>
+        
+        <input type="hidden" id="editDocId">
+
+        <div class="space-y-4">
+            <div>
+                <label class="text-xs font-bold text-gray-500 uppercase">Topic</label>
+                <input id="editTopic" class="input w-full">
+            </div>
+            <div>
+                <label class="text-xs font-bold text-gray-500 uppercase">Link</label>
+                <input id="editLink" class="input w-full">
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="text-xs font-bold text-gray-500 uppercase">Platform</label>
+                    <input id="editPlatform" class="input w-full">
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-gray-500 uppercase">Difficulty</label>
+                    <input id="editDifficulty" class="input w-full">
+                </div>
+            </div>
+            <div>
+                <label class="text-xs font-bold text-gray-500 uppercase">Count</label>
+                <input id="editCount" type="number" class="input w-full">
+            </div>
+        </div>
+
+        <button onclick="saveEditPractice()" class="mt-8 w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 rounded-xl transition shadow-lg">
+            Save Changes
+        </button>
+    </div>
+</div>
+<footer class="bg-white border-t border-gray-200 pt-10 pb-8 mt-20">
+    <div class="max-w-6xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-6">
+        
+        <div class="text-center md:text-left">
+            <h3 class="font-bold text-gray-800 text-lg flex items-center justify-center md:justify-start gap-2">
+                <i data-lucide="code-2" class="w-5 h-5 text-teal-600"></i> 
+                DSA Tracker
+            </h3>
+            <p class="text-gray-500 text-sm mt-2">
+                Build Consistency. Crack Placements.
+            </p>
+        </div>
+
+        <div class="flex items-center gap-6">
+            
+            <a href="mailto:aryanjaiswal3080@gmail.com" class="group flex items-center gap-2 px-4 py-2 rounded-full bg-gray-50 hover:bg-teal-50 transition border border-gray-100 hover:border-teal-100">
+                <div class="p-1.5 bg-white rounded-full text-gray-400 group-hover:text-teal-600 shadow-sm">
+                    <i data-lucide="mail" class="w-4 h-4"></i>
+                </div>
+                <span class="text-xs font-semibold text-gray-600 group-hover:text-teal-700">
+                    aryanjaiswal3080@gmail.com
+                </span>
+            </a>
+
+            <a href="https://www.linkedin.com/in/aryanjaiswal30?lipi=urn%3Ali%3Apage%3Ad_flagship3_profile_view_base_contact_details%3B6ttLVYU6QOmxQ3FyzancEw%3D%3D" target="_blank" class="text-gray-400 hover:text-blue-600 transition">
+                <i data-lucide="linkedin" class="w-5 h-5"></i>
+            </a>
+
+            <a href="https://github.com/aryancodes12-bit" target="_blank" class="text-gray-400 hover:text-gray-900 transition">
+                <i data-lucide="github" class="w-5 h-5"></i>
+            </a>
+        </div>
+    </div>
+
+    <div class="text-center text-gray-400 text-xs mt-10 border-t border-gray-100 pt-6">
+        <p>&copy; 2026 DSA Tracker. Built with ❤️ by <span class="text-teal-600 font-medium">Aryan Jaiswal</span></p>
+    </div>
+</footer>
+<script>
+  // 1. Initialize Icons
+  lucide.createIcons();
+
+  // 2. Typewriter & Animations (Keep your existing code here)
+  const textElement = document.getElementById('typewriter');
+  if(textElement) {
+     // ... (Your existing typewriter code) ...
+     const phrases = ["Consistency.", "DSA Tracking.", "Focus"];
+        let phraseIndex = 0;
+        let charIndex = 0;  
+        let isDeleting = false;
+        function type() {
+            const currentPhrase = phrases[phraseIndex];
+            if (isDeleting) {
+                textElement.textContent = currentPhrase.substring(0, charIndex - 1);
+                charIndex--;
+            } else {
+                textElement.textContent = currentPhrase.substring(0, charIndex + 1);
+                charIndex++;
+            }
+            if (!isDeleting && charIndex === currentPhrase.length) {
+                setTimeout(() => isDeleting = true, 2000);
+            } else if (isDeleting && charIndex === 0) {
+                isDeleting = false;
+                phraseIndex = (phraseIndex + 1) % phrases.length;
+            }
+            setTimeout(type, isDeleting ? 100 : 150);
+        }
+        document.addEventListener('DOMContentLoaded', type);
+  }
+  // ... (Your existing Chart Animation code) ...
+    const chartContainer = document.getElementById('barChartContainer');
+    if(chartContainer) {
+        const days = 14; 
+        for(let i = 0; i < days; i++) {
+            const barWrapper = document.createElement('div');
+            barWrapper.className = "relative flex flex-col items-center justify-end h-full flex-1 z-10 group";
+            const heightPercentage = Math.floor(Math.random() * (100 - 20 + 1) + 20);
+            const bar = document.createElement('div');
+            bar.className = "w-full max-w-[40px] bg-teal-500 rounded-t-lg opacity-90 transition-all duration-300 group-hover:opacity-100 group-hover:bg-teal-600 shadow-sm relative";
+            bar.style.height = `${heightPercentage}%`;
+            bar.style.animation = `growUp 0.8s ease-out ${i * 0.1}s backwards`;
+            barWrapper.appendChild(bar);
+            chartContainer.appendChild(barWrapper);
+        }
+    }
+
+
+  // 3. AUTH TOGGLE LOGIC (Login vs Sign Up)
+  let isSignup = false;
+
+  function toggleAuthState() {
+      isSignup = !isSignup;
+      const title = document.getElementById('formTitle');
+      const authBtn = document.getElementById('authBtn');
+      const toggleBtn = document.getElementById('toggleAuthBtn');
+      const nameField = document.getElementById('nameField');
+
+      if (isSignup) {
+          title.innerText = "Create Account";
+          authBtn.innerText = "Sign Up";
+          toggleBtn.innerText = "Already have an account? Login";
+          nameField.classList.remove('hidden');
+      } else {
+          title.innerText = "Welcome Back";
+          authBtn.innerText = "Login";
+          toggleBtn.innerText = "Create an Account";
+          nameField.classList.add('hidden');
+      }
+  }
+
+  // 4. MAIN AUTH HANDLER
+  function handleAuthAction() {
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+      const name = document.getElementById('signupName').value;
+
+      if (isSignup) {
+          // SIGN UP LOGIC
+          firebase.auth().createUserWithEmailAndPassword(email, password)
+              .then((userCredential) => {
+                  // Update Profile with Name immediately
+                  const user = userCredential.user;
+                  return user.updateProfile({
+                      displayName: name
+                  }).then(() => {
+                      // Save user to Firestore (Optional but good)
+                      // db.collection('users').doc(user.uid).set({ ... }) 
+                      handleLoginUI(); 
+                  });
+              })
+              .catch((error) => alert(error.message));
+      } else {
+          // LOGIN LOGIC
+          firebase.auth().signInWithEmailAndPassword(email, password)
+              .then(() => handleLoginUI())
+              .catch((error) => alert(error.message));
+      }
+  }
+
+  // 5. UPDATE UI WITH USER DATA
+  function updateProfileUI(user) {
+      if (!user) return;
+
+      const name = user.displayName || "User";
+      const initial = name.charAt(0).toUpperCase();
+      const email = user.email;
+
+      // Update Navbar
+      document.getElementById('navUsername').innerText = name;
+      document.getElementById('navAvatar').innerText = initial;
+
+      // Update Modal
+      document.getElementById('modalAvatar').innerText = initial;
+      document.getElementById('modalEmail').innerText = email;
+      document.getElementById('editDisplayName').value = name;
+  }
+
+  // 6. PROFILE MODAL FUNCTIONS
+  function openProfileModal() {
+      const user = firebase.auth().currentUser;
+      if(user) updateProfileUI(user);
+      document.getElementById('profileModal').classList.remove('hidden');
+  }
+
+  function closeProfileModal() {
+      document.getElementById('profileModal').classList.add('hidden');
+  }
+
+  function saveProfile() {
+      const newName = document.getElementById('editDisplayName').value;
+      const user = firebase.auth().currentUser;
+
+      if (user && newName) {
+          user.updateProfile({
+              displayName: newName
+          }).then(() => {
+              updateProfileUI(user);
+              closeProfileModal();
+              // Optionally update Firestore here too
+              alert("Profile Updated!");
+          }).catch((error) => {
+              console.error(error);
+              alert("Error updating profile");
+          });
+      }
+  }
+
+  // 7. VIEW SWITCHING & STATE LISTENER
+  function handleLoginUI() {
+      document.getElementById('landing-wrapper').style.display = 'none';
+      document.getElementById('app').classList.remove('hidden');
+      
+      // Update charts
+      const isLight = document.body.classList.contains('light');
+      if(typeof updateChartsTheme === 'function') setTimeout(() => updateChartsTheme(isLight), 100);
+  }
+
+  function logoutUI() {
+      firebase.auth().signOut().then(() => {
+          document.getElementById('app').classList.add('hidden');
+          document.getElementById('landing-wrapper').style.display = 'block';
+          closeProfileModal();
+      });
+  }
+
+  // Auto-detect user on refresh
+  document.addEventListener('DOMContentLoaded', () => {
+      // Wait for Firebase
+      const checkAuth = setInterval(() => {
+          if (typeof firebase !== 'undefined' && firebase.auth()) {
+              clearInterval(checkAuth);
+              firebase.auth().onAuthStateChanged((user) => {
+                  if (user) {
+                      updateProfileUI(user); // Load name into navbar
+                      handleLoginUI(); // Switch to dashboard
+                  }
+              });
+          }
+      }, 100);
+  });
+  
+// ==========================================
+// MOBILE MENU LOGIC (DASHBOARD)
+// ==========================================
+
+function toggleDashboardMenu() {
+    // 1. Target the specific dashboard menu ID
+    const menu = document.getElementById("dashboardMobileMenu");
+    
+    // 2. Toggle the hidden class
+    if (menu) {
+        menu.classList.toggle("hidden");
+    }
 }
 
-@keyframes pulse {
-  0% { transform: scale(1); }
-  50% { transform: scale(1.08); }
-  100% { transform: scale(1); }
-}
-</style>
+// Ensure the function is globally accessible for the HTML onclick
+window.toggleDashboardMenu = toggleDashboardMenu;
+  // Theme Toggle
+  function toggleTheme() {
+        document.body.classList.toggle('light');
+        const isLight = document.body.classList.contains('light');
+        localStorage.setItem('theme', isLight ? 'light' : 'dark');
+        if(typeof updateChartsTheme === 'function') updateChartsTheme(isLight);
+  }
+</script>
 
-<!-- ================= CHARTS ================= -->
-
-<div id="charts" class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
-
-
-  <!-- Last 7 Days -->
-  <div class="glass p-6 rounded-xl shadow-lg">
-    <h3 class="mb-2 font-semibold">Last 7 Days Progress</h3>
-    <div class="h-64">
-      <canvas id="progressChart"></canvas>
-    </div>
-  </div>
-
-  <!-- Monthly Bar -->
-  <div class="glass p-6 rounded-xl shadow-lg">
-    <h3 class="mb-2 font-semibold">Monthly Problems</h3>
-    <div class="h-64">
-      <canvas id="monthlyBarChart"></canvas>
-    </div>
-  </div>
-
-</div>
-
-<!-- Pie chart full width but small -->
-<div class="bg-gray-800 p-4 rounded shadow mb-8 max-w-xl mx-auto">
-  <h3 class="mb-2 font-semibold text-center">Difficulty Distribution</h3>
-  <div class="h-64">
-    <canvas id="monthlyPieChart"></canvas>
-  </div>
-</div>
-
-
-  <!-- ================= ADD PRACTICE ================= -->
-  <div class="bg-gray-800 p-4 rounded shadow mb-6">
-    <h3 class="font-semibold mb-3">Add Practice</h3>
-    <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
-      <input id="topic" placeholder="Topic" class="input">
-      <input id="platform" placeholder="Platform" class="input">
-      <input id="difficulty" placeholder="Difficulty" class="input">
-      <input id="count" type="number" placeholder="Count" class="input">
-      <button onclick="addPractice()"
-        class="bg-teal-500 hover:bg-teal-600 rounded px-4">
-        Add
-      </button>
-    </div>
-  </div>
-
-  <!-- ================= HISTORY ================= -->
-  <div id="history" class="bg-gray-800 p-4 rounded shadow">
-
-    <div class="flex justify-between mb-2">
-      <h3 class="font-semibold">History</h3>
-      <button onclick="exportCSV()"
-        class="bg-blue-500 hover:bg-blue-600 px-3 py-1 rounded">
-        Export CSV
-      </button>
-    </div>
-
-    <div class="overflow-x-auto">
-      <table class="w-full text-sm border border-gray-700">
-        <thead class="bg-gray-700">
-          <tr>
-            <th class="p-2">Date</th>
-            <th class="p-2">Topic</th>
-            <th class="p-2">Platform</th>
-            <th class="p-2">Difficulty</th>
-            <th class="p-2">Count</th>
-          </tr>
-        </thead>
-        <tbody id="history"></tbody>
-      </table>
-    </div>
-  </div>
-
-</div>
-
-<!-- Firebase -->
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 
 <script src="app.js"></script>
-
-<!-- Tailwind input helper -->
-<style>
-  .input {
-    padding: 0.5rem;
-    border-radius: 0.375rem;
-    background: #1f2937;
-    border: 1px solid #374151;
-  }
-</style>
 
 </body>
 </html>
