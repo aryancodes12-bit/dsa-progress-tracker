@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>DSA Practice Tracker</title>
+
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body class="bg-gray-900 text-gray-100 min-h-screen">
+<style>
+ 
+.glass {
+  background: rgba(31, 41, 55, 0.7);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+
+.nav-link {
+  position: relative;
+  padding-bottom: 4px;
+  font-weight: 500;
+}
+.nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 0;
+  height: 2px;
+  background: #2dd4bf;
+  transition: width 0.3s ease;
+}
+.nav-link:hover::after {
+  width: 100%;
+}
+</style>
+
+<!-- ================= NAVBAR ================= -->
+<nav class="bg-gray-800 px-6 py-4 flex justify-between items-center shadow">
+  <h1 class="text-xl font-bold text-teal-400">DSA Tracker</h1>
+
+  <!-- NAV LINKS -->
+  <div class="hidden md:flex space-x-6">
+    <a href="#dashboard" class="nav-link">Dashboard</a>
+    <a href="#charts" class="nav-link">Analytics</a>
+    <a href="#history" class="nav-link">History</a>
+  </div>
+
+  <button
+    onclick="logout()"
+    id="logoutBtn"
+    class="bg-red-500 hover:bg-red-600 px-4 py-2 rounded hidden">
+    Logout
+  </button>
+</nav>
+
+
+<!-- ================= AUTH ================= -->
+<div id="auth" class="flex flex-col items-center mt-16 space-y-4">
+  <input id="email" type="email" placeholder="Email"
+    class="px-4 py-2 rounded bg-gray-800 border border-gray-700 w-64">
+
+  <input id="password" type="password" placeholder="Password"
+    class="px-4 py-2 rounded bg-gray-800 border border-gray-700 w-64">
+
+  <div class="space-x-3">
+    <button onclick="signup()"
+      class="bg-teal-500 hover:bg-teal-600 px-4 py-2 rounded">
+      Sign Up
+    </button>
+    <button onclick="login()"
+      class="bg-blue-500 hover:bg-blue-600 px-4 py-2 rounded">
+      Login
+    </button>
+  </div>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="app" class="hidden p-6">
+
+
+  <!-- DASHBOARD -->
+<!-- DASHBOARD -->
+<div id="dashboard" class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-10">
+
+
+    <div class="glass p-6 rounded-xl shadow-lg">
+
+    <div class="glass p-6 rounded-xl shadow-lg">
+      <p class="text-gray-400">Today</p>
+      <p id="todayCount" class="text-2xl font-bold">0</p>
+    </div>
+
+    <div class="glass p-6 rounded-xl shadow-lg">
+      <p class="text-gray-400">Current Streak</p>
+     <p id="currentStreak" class="streak-number">0</p>
+    </div>
+
+    <div class="glass p-6 rounded-xl shadow-lg">
+      <p class="text-gray-400">Longest Streak</p>
+     <p id="longestStreak" class="streak-number">0</p>
+    </div>
+  </div>
+  <style>
+.streak-number {
+  font-size: 2.5rem;
+  font-weight: bold;
+  color: #f97316;
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+</style>
+
+<!-- ================= CHARTS ================= -->
+
+<div id="charts" class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
+
+
+  <!-- Last 7 Days -->
+  <div class="glass p-6 rounded-xl shadow-lg">
+    <h3 class="mb-2 font-semibold">Last 7 Days Progress</h3>
+    <div class="h-64">
+      <canvas id="progressChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Monthly Bar -->
+  <div class="glass p-6 rounded-xl shadow-lg">
+    <h3 class="mb-2 font-semibold">Monthly Problems</h3>
+    <div class="h-64">
+      <canvas id="monthlyBarChart"></canvas>
+    </div>
+  </div>
+
+</div>
+
+<!-- Pie chart full width but small -->
+<div class="bg-gray-800 p-4 rounded shadow mb-8 max-w-xl mx-auto">
+  <h3 class="mb-2 font-semibold text-center">Difficulty Distribution</h3>
+  <div class="h-64">
+    <canvas id="monthlyPieChart"></canvas>
+  </div>
+</div>
+
+
+  <!-- ================= ADD PRACTICE ================= -->
+  <div class="bg-gray-800 p-4 rounded shadow mb-6">
+    <h3 class="font-semibold mb-3">Add Practice</h3>
+    <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
+      <input id="topic" placeholder="Topic" class="input">
+      <input id="platform" placeholder="Platform" class="input">
+      <input id="difficulty" placeholder="Difficulty" class="input">
+      <input id="count" type="number" placeholder="Count" class="input">
+      <button onclick="addPractice()"
+        class="bg-teal-500 hover:bg-teal-600 rounded px-4">
+        Add
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= HISTORY ================= -->
+  <div id="history" class="bg-gray-800 p-4 rounded shadow">
+
+    <div class="flex justify-between mb-2">
+      <h3 class="font-semibold">History</h3>
+      <button onclick="exportCSV()"
+        class="bg-blue-500 hover:bg-blue-600 px-3 py-1 rounded">
+        Export CSV
+      </button>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border border-gray-700">
+        <thead class="bg-gray-700">
+          <tr>
+            <th class="p-2">Date</th>
+            <th class="p-2">Topic</th>
+            <th class="p-2">Platform</th>
+            <th class="p-2">Difficulty</th>
+            <th class="p-2">Count</th>
+          </tr>
+        </thead>
+        <tbody id="history"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+<script src="app.js"></script>
+
+<!-- Tailwind input helper -->
+<style>
+  .input {
+    padding: 0.5rem;
+    border-radius: 0.375rem;
+    background: #1f2937;
+    border: 1px solid #374151;
+  }
+</style>
+
+</body>
+</html>
