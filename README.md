@@ -10,7 +10,7 @@
 
 ## 🔗 Live Demo
 ### [👉 Click Here to View Live App](https://dsa-progress-tracker-app.vercel.app/)
-(https://dsa-progress-tracker-app.vercel.app/)
+
 
 ---
 
